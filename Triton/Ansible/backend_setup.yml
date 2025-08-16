@@ -1,0 +1,45 @@
+---
+- name: Setup Python, Flask on Ubuntu
+  hosts: flask-server
+  become: yes
+  tasks:
+    - name: Update APT package index
+      apt:
+        update_cache: yes
+
+    - name: Install Python3, pip, and curl
+      apt:
+        name:
+          - python3
+          - python3-pip
+          - python3-flask
+        state: present
+
+    - name: Upgrade pip (force system packages override)
+      pip:
+        name: pip
+        executable: pip3
+        extra_args: --break-system-packages
+
+    - name: Verify Python, pip, Flask
+      shell: |
+        python3 --version
+        pip3 --version
+        flask --version
+      register: verify_output
+
+    - name: Show installation verification
+      debug:
+        var: verify_output.stdout_lines
+
+    - name: Clone Flask app repository
+      git:
+        repo: "https://github.com/AnupamGuria/terraform-assignment.git"
+        dest: /home/ubuntu/terraform
+        version: main # branch or tag you want to checkout
+        force: yes # overwrite if folder already exists
+      become: no #restrict to Ansible doesn’t run as root.
+
+    - name: Run Flask backend and the Express frontend
+      shell: |
+        nohup python3 terraform/backend/app.py &

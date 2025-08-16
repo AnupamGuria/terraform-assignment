@@ -1,0 +1,48 @@
+---
+- name: Setup Node.js Frontend
+  hosts: express-server
+  become: yes
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install curl
+      apt:
+        name: curl
+        state: present
+
+    - name: Install Node.js
+      shell: |
+        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+        apt-get install -y nodejs
+      args:
+        executable: /bin/bash
+
+    - name: Verify Node.js and npm
+      shell: |
+        node -v
+        npm -v
+      register: verify_output
+      become_user: ubuntu
+    - debug:
+        var: verify_output.stdout_lines
+
+    - name: Clone Express frontend repository
+      git:
+        repo: "https://github.com/AnupamGuria/terraform-assignment.git"
+        dest: /home/ubuntu/terraform
+        version: main
+        force: yes
+      become_user: ubuntu
+
+    - name: Install frontend dependencies
+      shell: |
+        cd terraform/frontend/
+        npm install
+        nohup npm start
+      args:
+        executable: /bin/bash
+      become_user: ubuntu
+      environment:
+        BACKEND_URL: "http://{{ hostvars['backend-server'].ansible_host }}:5000/submit" #passing backendurl
